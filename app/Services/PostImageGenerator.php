@@ -15,6 +15,7 @@ class PostImageGenerator
     private array $config;
     private string $fontRegular;
     private string $fontBold;
+    private string $fontBody;
 
     public function generate(Post $post, string $template = 'default'): string
     {
@@ -32,6 +33,14 @@ class PostImageGenerator
         $this->fontBold = public_path($this->config['fonts']['bold']);
         if (!is_file($this->fontRegular) || !is_file($this->fontBold)) {
             throw new RuntimeException('Required font files are missing.');
+        }
+
+        $this->fontBody = $this->fontRegular;
+        foreach ((array) ($this->config['fonts']['body'] ?? []) as $candidate) {
+            if (is_file(public_path($candidate))) {
+                $this->fontBody = public_path($candidate);
+                break;
+            }
         }
 
         return match ($this->config['layout']) {
@@ -54,6 +63,7 @@ class PostImageGenerator
         $probe->newImage(1, 1, new ImagickPixel('white'));
 
         $publishDate = $post->created_at?->locale('bn')->translatedFormat('d F Y, g:i A') ?? '';
+        $publishDate = strtr($publishDate, ['0' => '০', '1' => '১', '2' => '২', '3' => '৩', '4' => '৪', '5' => '৫', '6' => '৬', '7' => '৭', '8' => '৮', '9' => '৯']);
         $categoryName = $post->category->name ?? '';
         $authorName = $post->author->title ?? null;
         $postUrl = $post->category
@@ -84,7 +94,7 @@ class PostImageGenerator
 
         $bodyLines = [];
         foreach ($paragraphs as $paragraph) {
-            $lines = $this->wrapText($probe, $paragraph, $this->fontRegular, $bodyFontSize, $columnWidth);
+            $lines = $this->wrapText($probe, $paragraph, $this->fontBody, $bodyFontSize, $columnWidth);
             foreach ($lines as $line) {
                 $bodyLines[] = $line;
             }
@@ -143,11 +153,10 @@ class PostImageGenerator
         $logoTargetHeight = $c['masthead']['logo_target_height'];
         $logoDrawnWidth = $this->measureLogoWidth($logoPath, $logoTargetHeight);
         $logoX = $margin + (int) (($contentWidth - $logoDrawnWidth) / 2);
-        $logoRightEdge = $logoX + $logoDrawnWidth;
 
+        // Tagline sits above the logo, left-aligned to the logo's left edge.
         $taglineFontSize = $c['masthead']['tagline_font_size'];
-        $taglineWidth = $this->textWidth($probe, $this->fontRegular, $taglineFontSize, $branding['tagline']);
-        $this->drawText($canvas, $this->fontRegular, $taglineFontSize, $colors['gray'], $logoRightEdge - $taglineWidth, $y + 18, $branding['tagline']);
+        $this->drawText($canvas, $this->fontRegular, $taglineFontSize, $colors['gray'], $logoX, $y + 18, $branding['tagline']);
 
         if (is_file($logoPath)) {
             $this->drawLogo($canvas, $logoPath, $logoX, $y + 30, $logoTargetHeight);
@@ -286,19 +295,38 @@ class PostImageGenerator
             return 0;
         }
 
-        $info = @getimagesize($path);
-        if ($info === false || $info[1] <= 0) {
+        $source = $this->loadTrimmedLogo($path);
+        if ($source === null || $source->getImageHeight() <= 0) {
             return 0;
         }
 
-        return (int) round($info[0] * ($targetHeight / $info[1]));
+        $width = (int) round($source->getImageWidth() * ($targetHeight / $source->getImageHeight()));
+        $source->destroy();
+
+        return $width;
+    }
+
+    /**
+     * Loads the logo with its transparent padding trimmed, so it centers on
+     * its visible pixels and the tagline can align to its real left edge.
+     */
+    private function loadTrimmedLogo(string $path): ?Imagick
+    {
+        try {
+            $source = new Imagick($path);
+            $source->trimImage(0);
+            $source->setImagePage(0, 0, 0, 0);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $source;
     }
 
     private function drawLogo(Imagick $canvas, string $path, int $x, int $y, int $targetHeight): int
     {
-        try {
-            $source = new Imagick($path);
-        } catch (Throwable) {
+        $source = $this->loadTrimmedLogo($path);
+        if ($source === null) {
             return 0;
         }
 
@@ -534,7 +562,7 @@ class PostImageGenerator
                 $y += $paragraphGap;
                 continue;
             }
-            $this->drawText($canvas, $this->fontRegular, $fontSize, $colorHex, $x, $y + (int) ($lineHeight * 0.7), $line);
+            $this->drawText($canvas, $this->fontBody, $fontSize, $colorHex, $x, $y + (int) ($lineHeight * 0.7), $line);
             $y += $lineHeight;
         }
     }

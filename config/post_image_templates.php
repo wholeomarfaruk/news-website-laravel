@@ -32,6 +32,8 @@ return [
         'fonts' => [
             'regular' => 'fonts/NotoSansBengali-Regular.ttf',
             'bold' => 'fonts/NotoSansBengali-Bold.ttf',
+            // News body text: first file that exists wins, else 'regular'.
+            'body' => ['website/fonts/Shurjo UNICODE Regular.ttf', 'website/fonts/Siyamrupali.ttf'],
         ],
 
         'colors' => [
@@ -45,7 +47,7 @@ return [
         'branding' => [
             'site_name' => 'The Message Today',
             'tagline' => 'তারুণ্যের চোখে আমরা...',
-            'copyright' => '© 2025 All Rights Reserved | TheMessage2Day.com',
+            'copyright' => '© 2025 All Rights Reserved | www.themessage2day.com',
             'logo' => 'website/img/logo/logo-transparent.png',
         ],
 
