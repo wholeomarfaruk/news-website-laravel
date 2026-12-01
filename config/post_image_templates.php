@@ -33,7 +33,7 @@ return [
             'regular' => 'fonts/NotoSansBengali-Regular.ttf',
             'bold' => 'fonts/NotoSansBengali-Bold.ttf',
             // News body text: first file that exists wins, else 'regular'.
-            'body' => ['website/fonts/Shurjo UNICODE Regular.ttf', 'website/fonts/Siyamrupali.ttf'],
+            'body' => ['website/fonts/Siyamrupali.ttf', 'website/fonts/Shurjo UNICODE Regular.ttf'],
         ],
 
         'colors' => [
