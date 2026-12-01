@@ -111,6 +111,7 @@ class PostImageGenerator
         $headlineBlockHeight = count($headlineLines) * $headlineLineHeight + 16;
         $gapAfterHeadline = $c['headline']['gap_after'];
         $footerHeight = $c['footer']['height'];
+        $gapBeforeFooter = $c['footer']['gap_before'] ?? 0;
 
         $fixedHeight = $margin
             + $mastheadHeight
@@ -118,6 +119,7 @@ class PostImageGenerator
             + $gapAfterDateStrip
             + $headlineBlockHeight
             + $gapAfterHeadline
+            + $gapBeforeFooter
             + $footerHeight
             + $margin;
 

@@ -81,6 +81,7 @@ return [
         ],
 
         'footer' => [
+            'gap_before' => 30, // space between body text and footer box
             'height' => 130,
             'credit_font_size' => 17,
             'copyright_font_size' => 13,
